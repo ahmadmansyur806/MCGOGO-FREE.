@@ -18,3 +18,13 @@ Tidak memerlukan akun, pembayaran, langganan, atau koneksi server.
 
 ## Batasan
 Aplikasi ini adalah pendamping mandiri. Ia tidak melakukan cheat, tidak mengubah memori atau file game, tidak menyuntikkan kode, dan tidak melewati sistem anti-cheat atau lisensi aplikasi lain.
+
+Aplikasi pendamping Android dengan tema gelap.
+
+## Menu
+- MAIN
+- PLUGIN
+- INFO
+- DEVID
+
+Semua fitur aplikasi buatan sendiri tersedia gratis.
