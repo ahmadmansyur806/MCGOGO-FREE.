@@ -2,148 +2,182 @@ package com.example.mcgogofree;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.os.Build;
-import android.content.ClipboardManager;
-import android.content.ClipData;
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.*;
 
 public class MainActivity extends Activity {
-    private final int BG = Color.rgb(9,13,20), PANEL = Color.rgb(18,25,36);
-    private final int MUTED = Color.rgb(150,164,181), ACCENT = Color.rgb(54,214,197);
-    private LinearLayout root, content, nav;
-    private SharedPreferences prefs;
 
-    @Override public void onCreate(Bundle b) {
+    int BG = Color.rgb(9,13,20);
+    int PANEL = Color.rgb(18,25,36);
+    int ACCENT = Color.rgb(54,214,197);
+    int MUTED = Color.rgb(150,164,181);
+
+    LinearLayout root, content, nav;
+
+    @Override
+    public void onCreate(Bundle b) {
         super.onCreate(b);
-        prefs = getSharedPreferences("mcgogo_settings", MODE_PRIVATE);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        applyKeepAwake();
-        buildShell();
-        showPage("MAIN");
+        buildApp();
+        showMain();
     }
-    private GradientDrawable shape(int color, int radius) {
-        GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(radius); return d;
+
+    GradientDrawable shape(int color) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(18);
+        return d;
     }
-    private TextView text(String value, int size, int color, boolean bold) {
-        TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return t;
+
+    TextView label(String s, int size, int color) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setTypeface(null, Typeface.BOLD);
+        return t;
     }
-    private LinearLayout column() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
-    private LinearLayout row() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL); l.setGravity(Gravity.CENTER_VERTICAL); return l; }
-    private void pad(View v, int a, int b, int c, int d) { v.setPadding(a,b,c,d); }
-    private void buildShell() {
-        root = column(); root.setBackgroundColor(BG);
-        int inset = prefs.getBoolean("compact", false) ? 10 : 18;
-        pad(root, inset, 18, inset, 12);
-        LinearLayout header = row();
-        TextView logo = text("MC",22,ACCENT,true); logo.setBackground(shape(PANEL,15)); pad(logo,12,10,12,10); header.addView(logo);
-        LinearLayout titleBox = column(); pad(titleBox,12,0,0,0);
-        titleBox.addView(text("MC GOGO FREE",18,Color.WHITE,true));
-        titleBox.addView(text("COMMUNITY EDITION  •  v1.0",10,MUTED,true));
-        header.addView(titleBox,new LinearLayout.LayoutParams(0,-2,1)); root.addView(header);
-        View line = new View(this); line.setBackgroundColor(Color.rgb(34,45,60));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,1); lp.setMargins(0,18,0,14); root.addView(line,lp);
-        ScrollView scroll = new ScrollView(this); content = column(); scroll.addView(content);
+
+    LinearLayout column() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(1);
+        return l;
+    }
+
+    void buildApp() {
+        root = column();
+        root.setPadding(16,20,16,12);
+        root.setBackgroundColor(BG);
+
+        TextView title = label("MC GOGO FREE",23,ACCENT);
+        root.addView(title);
+
+        TextView version = label("COMMUNITY GUIDE • VERSION 3.0",11,MUTED);
+        root.addView(version);
+
+        ScrollView scroll = new ScrollView(this);
+        content = column();
+        content.setPadding(0,20,0,15);
+        scroll.addView(content);
+
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        nav = row(); nav.setBackground(shape(PANEL,18)); pad(nav,5,5,5,5);
-        root.addView(nav,new LinearLayout.LayoutParams(-1,-2)); setContentView(root);
-        for (String tab : new String[]{"MAIN","PLUGIN","INFO","DEVID"}) {
-            TextView item=text(tab,11,MUTED,true); item.setGravity(Gravity.CENTER); item.setPadding(4,14,4,14);
-            item.setTag(tab); item.setOnClickListener(v -> showPage(tab));
-            nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+
+        nav = new LinearLayout(this);
+        nav.setBackground(shape(PANEL));
+        nav.setPadding(5,10,5,10);
+
+        String[] tabs = {"MAIN","INFO"};
+
+        for(String tab:tabs) {
+            TextView b = label(tab,13,ACCENT);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(20,10,20,10);
+            b.setOnClickListener(v -> {
+                if(tab.equals("MAIN")) showMain();
+                else showInfo();
+            });
+            nav.addView(b,new LinearLayout.LayoutParams(0,-2,1));
         }
+
+        root.addView(nav);
+        setContentView(root);
     }
-    private void card(String title,String subtitle) {
-        LinearLayout c=column(); c.setBackground(shape(PANEL,18));
-        int p=prefs.getBoolean("compact",false)?11:16; pad(c,p,p-1,p,p-1);
-        c.addView(text(title,16,Color.WHITE,true));
-        TextView sub=text(subtitle,12,MUTED,false); sub.setPadding(0,7,0,0); c.addView(sub);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,0,0,12); content.addView(c,lp);
+
+    void addCard(String title,String description,Runnable click) {
+        LinearLayout card = column();
+        card.setBackground(shape(PANEL));
+        card.setPadding(16,16,16,16);
+
+        TextView name = label(title,16,ACCENT);
+        card.addView(name);
+
+        TextView desc = new TextView(this);
+        desc.setText(description);
+        desc.setTextColor(Color.WHITE);
+        desc.setTextSize(13);
+        desc.setPadding(0,8,0,0);
+        card.addView(desc);
+
+        card.setOnClickListener(v -> click.run());
+
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-1,-2);
+        lp.setMargins(0,0,0,12);
+
+        content.addView(card,lp);
     }
-    private void heading(String value) { TextView h=text(value,11,ACCENT,true); h.setPadding(2,8,0,12); content.addView(h); }
-    private void actionButton(String label, Runnable action) {
-        TextView b=text(label,13,BG,true); b.setGravity(Gravity.CENTER); b.setPadding(14,14,14,14);
-        b.setBackground(shape(ACCENT,14)); b.setOnClickListener(v -> {
-            if (prefs.getBoolean("vibration",false)) v.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
-            action.run();
-        });
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,4,0,12); content.addView(b,lp);
-    }
-    private void toggle(String key,String title,String desc,boolean initial,Runnable changed) {
-        LinearLayout c=row(); c.setBackground(shape(PANEL,16)); pad(c,14,12,12,12);
-        LinearLayout labels=column(); labels.addView(text(title,14,Color.WHITE,true));
-        TextView d=text(desc,11,MUTED,false); d.setPadding(0,4,0,0); labels.addView(d);
-        c.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        Switch sw=new Switch(this); sw.setChecked(prefs.getBoolean(key,initial));
-        sw.setOnCheckedChangeListener((button,isChecked)->{
-            prefs.edit().putBoolean(key,isChecked).apply();
-            if ("keep_awake".equals(key)) applyKeepAwake();
-            if (changed!=null) changed.run();
-            if (prefs.getBoolean("vibration",false)) button.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
-        });
-        c.addView(sw); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,0,0,10); content.addView(c,lp);
-    }
-    private void applyKeepAwake() {
-        if (prefs!=null && prefs.getBoolean("keep_awake",false))
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-    }
-    private String deviceDetails() {
-        return "MC GOGO FREE device info\nManufacturer: "+Build.MANUFACTURER+
-            "\nModel: "+Build.MODEL+"\nAndroid: "+Build.VERSION.RELEASE+
-            "\nSDK: "+Build.VERSION.SDK_INT+"\nApp: com.example.mcgogofree";
-    }
-    private void showPage(String page) {
+
+    void showGuide(String title,String description) {
         content.removeAllViews();
-        for(int i=0;i<nav.getChildCount();i++){
-            TextView t=(TextView)nav.getChildAt(i); boolean selected=page.equals(t.getTag());
-            t.setTextColor(selected?ACCENT:MUTED);
-            t.setBackground(selected?shape(Color.rgb(31,65,68),13):shape(Color.TRANSPARENT,13));
-        }
-        if(page.equals("MAIN")){
-            heading("CONTROL CENTER");
-            card("WELCOME TO MC GOGO FREE","Aplikasi pendamping komunitas dengan menu sederhana dan tema gelap.");
-            card("STATUS","Aplikasi berjalan normal. Semua menu tersedia gratis tanpa akun, pembayaran, atau langganan.");
-            actionButton("OPEN PLUGIN SETTINGS",()->showPage("PLUGIN"));
-            card("SAFE MODE","Aplikasi ini hanya mengatur tampilan dan fungsi lokal perangkat. Tidak mengubah data game, tidak memakai injector, dan tidak melewati anti-cheat.");
-        } else if(page.equals("PLUGIN")){
-            heading("PLUGIN SETTINGS");
-            toggle("keep_awake","Keep screen awake","Mencegah layar mati saat aplikasi ini terbuka.",false,null);
-            toggle("vibration","Vibration feedback","Getaran sentuh saat mengubah pengaturan.",false,null);
-            toggle("compact","Compact interface","Mengurangi jarak antar elemen. Muat ulang halaman untuk menerapkan.",false,()->{
-                Toast.makeText(this,"Pengaturan disimpan. Buka kembali tab untuk menerapkan.",Toast.LENGTH_SHORT).show();
-            });
-            actionButton("RESET ALL SETTINGS",()->{
-                prefs.edit().clear().apply(); applyKeepAwake(); buildShell(); showPage("PLUGIN");
-                Toast.makeText(this,"Pengaturan dikembalikan.",Toast.LENGTH_SHORT).show();
-            });
-            card("PLUGIN INFO","Fungsi plugin di sini adalah pengaturan lokal aplikasi. Tidak ada plugin game pihak ketiga atau modifikasi game.");
-        } else if(page.equals("INFO")){
-            heading("INFORMATION");
-            card("MC GOGO FREE","Community Edition • Version 1.0");
-            card("ACCESS","Seluruh menu dan pengaturan aplikasi ini gratis. Tidak ada pembelian dalam aplikasi maupun langganan.");
-            card("ABOUT","Aplikasi alternatif mandiri yang terinspirasi dari susunan menu referensi. Bukan aplikasi resmi dan tidak berafiliasi dengan pengembang game.");
-            card("PRIVACY","Tidak memerlukan akun dan tidak mengirim informasi perangkat ke server.");
-        } else {
-            heading("DEVICE INFORMATION");
-            card("ANDROID",Build.VERSION.RELEASE+" (SDK "+Build.VERSION.SDK_INT+")");
-            card("DEVICE",Build.MANUFACTURER+" "+Build.MODEL);
-            card("APP ID","com.example.mcgogofree");
-            actionButton("COPY DEVICE INFO",()->{
-                ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
-                cm.setPrimaryClip(ClipData.newPlainText("Device info",deviceDetails()));
-                Toast.makeText(this,"Informasi perangkat disalin.",Toast.LENGTH_SHORT).show();
-            });
-            card("PRIVACY","Informasi perangkat hanya ditampilkan atau disalin atas tindakan pengguna. Tidak dikirim ke server.");
-        }
+
+        TextView back = label("← KEMBALI",14,ACCENT);
+        back.setPadding(0,10,0,20);
+        back.setOnClickListener(v -> showMain());
+        content.addView(back);
+
+        addCard(title,description,()->{});
+    }
+
+    void showMain() {
+        content.removeAllViews();
+
+        addCard("WELCOME",
+            "Selamat datang di MC GOGO FREE v3.0. Aplikasi panduan strategi Magic Chess GoGo.",
+            () -> {});
+
+        addCard("1. META GUIDE",
+            "Panduan memilih komposisi hero, menentukan strategi utama dan menyesuaikan pilihan dengan kondisi pertandingan.",
+            () -> showGuide("META GUIDE",
+                "1. Tentukan komposisi utama.\n\n2. Siapkan komposisi cadangan.\n\n3. Sesuaikan pilihan dengan unit yang tersedia.\n\n4. Evaluasi kekuatan tim setiap ronde."));
+
+        addCard("2. SYNERGY GUIDE",
+            "Pelajari kombinasi sinergi dan susunan unit pendukung.",
+            () -> showGuide("SYNERGY GUIDE",
+                "1. Tentukan sinergi inti.\n\n2. Periksa jumlah unit yang dibutuhkan.\n\n3. Tambahkan sinergi pendukung.\n\n4. Hindari komposisi yang terlalu menyebar."));
+
+        addCard("3. ITEM GUIDE",
+            "Pelajari pembagian item untuk hero damage, tank dan pendukung.",
+            () -> showGuide("ITEM GUIDE",
+                "1. Item damage untuk carry.\n\n2. Item pertahanan untuk tank.\n\n3. Sesuaikan item dengan kemampuan hero.\n\n4. Perhatikan komposisi lawan."));
+
+        addCard("4. POSITIONING",
+            "Pelajari penempatan hero dan perlindungan carry.",
+            () -> showGuide("POSITIONING",
+                "1. Tank di garis depan.\n\n2. Carry di posisi aman.\n\n3. Beri jarak jika menghadapi serangan area.\n\n4. Amati formasi lawan."));
+
+        addCard("5. COUNTER GUIDE",
+            "Pelajari cara menghadapi komposisi dan ancaman lawan.",
+            () -> showGuide("COUNTER GUIDE",
+                "1. Kenali sumber damage lawan.\n\n2. Sesuaikan pertahanan.\n\n3. Lindungi hero utama.\n\n4. Ubah formasi berdasarkan hasil ronde."));
+
+        addCard("6. WIN STRATEGY",
+            "Panduan strategi dari awal hingga akhir pertandingan.",
+            () -> showGuide("WIN STRATEGY",
+                "EARLY GAME\nBangun susunan unit terkuat.\n\nMID GAME\nTentukan komposisi dan kelola gold.\n\nLATE GAME\nPerkuat hero utama dan sesuaikan posisi.\n\nTidak ada strategi yang menjamin kemenangan 100%."));
+
+        addCard("APPLICATION STATUS",
+            "Semua panduan tersedia secara offline. Tidak menggunakan injector atau mengubah sistem game.",
+            () -> {});
+    }
+
+    void showInfo() {
+        content.removeAllViews();
+
+        addCard("ABOUT",
+            "MC GOGO FREE v3.0\nCommunity Strategy Guide.",
+            () -> {});
+
+        addCard("VERSION",
+            "Version 3.0\nAndroid Community Edition.",
+            () -> {});
+
+        addCard("PRIVACY",
+            "Aplikasi tidak membutuhkan akun dan tidak mengirim data perangkat ke server.",
+            () -> {});
     }
 }
